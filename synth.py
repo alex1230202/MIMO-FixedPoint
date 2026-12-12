@@ -35,5 +35,27 @@ def run():
         writer.writerows(rows)
 
 
-if __name__ == '__main__':
+
+
+def receiver_area():
+    from sweep import write
+    BUILD.mkdir(exist_ok=True)
+    tool = shutil.which('yowasp-yosys') or 'yosys'
+    rows = []
+    for name in ('overlap','receiver'):
+        out = BUILD/f'{name}.json'
+        top = 'ml_detector' if name=='overlap' else name
+        config = 'chparam -set OVERLAP 1 -set LANES 4 ml_detector; ' if name=='overlap' else ''
+        cmd = ('read_verilog -sv rtl/ml_detector.sv rtl/receiver.sv; '+config+
+               f'synth_xilinx -family xc7 -top {top} -noiopad -noclkbuf; '
+               f'check -assert; tee -o {out} stat -json')
+        subprocess.run([tool,'-q','-p',cmd],check=True)
+        cells = json.loads(out.read_text())['design']['num_cells_by_type']
+        rows.append(dict(design=name,lut=sum(cells.get(f'LUT{i}',0) for i in range(1,7)),
+            ff=sum(n for k,n in cells.items() if k.startswith('FD')),dsp=cells.get('DSP48E1',0)))
+    write('receiver.csv',rows)
+
+
+if __name__=='__main__':
     run()
+    receiver_area()

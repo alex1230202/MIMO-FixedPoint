@@ -1,0 +1,2 @@
+PASS stream vectors=131072 cycles=524291 stalled=0
+PASS stream vectors=131072 cycles=830122 stalled=305830

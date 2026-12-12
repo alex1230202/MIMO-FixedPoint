@@ -27,7 +27,7 @@ module distance_lane #(parameter integer W=8) (
     assign metric=(sq[0]+sq[1])+(sq[2]+sq[3]);
 endmodule
 
-module ml_detector #(parameter integer W=8, parameter integer LANES=1) (
+module ml_detector #(parameter integer W=8, parameter integer LANES=1, parameter bit OVERLAP=0) (
     input wire clk, rst,
     input wire in_valid,
     output wire in_ready,
@@ -64,20 +64,14 @@ module ml_detector #(parameter integer W=8, parameter integer LANES=1) (
                 min_id=id[n];
             end
     end
-    assign in_ready=!rst && !busy && (!out_valid || out_ready);
+    assign in_ready=!rst && (!busy || (OVERLAP && base==LAST)) && (!out_valid || out_ready);
     always @(posedge clk) begin
         if(rst) begin
             busy<=0;
             out_valid<=0;
         end else begin
             if(out_ready) out_valid<=0;
-            if(in_valid && in_ready) begin
-                held<=samples;
-                base<=0;
-                best<={M{1'b1}};
-                label<=0;
-                busy<=1;
-            end else if(busy) begin
+            if(busy && (!OVERLAP || !out_valid || out_ready)) begin
                 best<=min_cost;
                 label<=min_id;
                 base<=base+4'(LANES);
@@ -87,6 +81,15 @@ module ml_detector #(parameter integer W=8, parameter integer LANES=1) (
                     out_valid<=1;
                     busy<=0;
                 end
+            end
+            // On the last candidate group, publish the old result and
+            // latch the next input on the same edge. Backpressure gates retirement.
+            if(in_valid && in_ready) begin
+                held<=samples;
+                base<=0;
+                best<={M{1'b1}};
+                label<=0;
+                busy<=1;
             end
         end
     end

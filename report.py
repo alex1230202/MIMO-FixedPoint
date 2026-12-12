@@ -44,7 +44,8 @@ def main():
         ax.spines[['right','top']].set_visible(False)
     fig.savefig(OUT/'overview.png',dpi=150)
     template = Path('template.html').read_text(encoding='utf8')
-    page = template.replace('/*DATA*/',json.dumps([data,area,cases],separators=(',',':')))
+    rx,hold = read('receiver.csv'),read('holdout.csv')
+    page = template.replace('/*DATA*/',json.dumps([data,area,cases,rx,hold],separators=(',',':')))
     Path('MIMO-FixedPoint.html').write_text(page,encoding='utf8')
 
 

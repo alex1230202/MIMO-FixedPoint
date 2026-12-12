@@ -24,9 +24,13 @@ table{border-collapse:collapse;width:100%;font-size:clamp(11px,2.2vw,15px);font-
 <section><small>03　硬件取舍</small><h2>按字长查看 XC7 综合结果</h2>
 <label>位宽 <select id="width"><option>6</option><option selected>8</option><option>10</option><option>12</option></select> bit</label>
 <table><thead><tr><th>并行路数</th><th>延迟</th><th>输入间隔</th><th>LUT</th><th>FF</th><th>DSP</th></tr></thead><tbody id="hw"></tbody></table>
-<p id="ratio" class="call"></p><p>延迟和输入间隔的单位为时钟周期。Yosys 逻辑综合未执行布局布线，不能由此确定最高频率或板上吞吐率。</p></section></main>
+<p id="ratio" class="call"></p><p>延迟和输入间隔的单位为时钟周期。Yosys 逻辑综合未执行布局布线，不能由此确定最高频率或板上吞吐率。</p></section><section><small>04　完整接收器 · 独立样本</small><h2>提速与缩放各需要多少资源？</h2>
+<table><thead><tr><th>四路设计</th><th>稳态间隔</th><th>LUT</th><th>FF</th><th>DSP</th></tr></thead><tbody id="rx"></tbody></table>
+<p class="call">同频、下游持续就绪时，稳态速率提高 25%。完整接收器首个结果在采样后 5 拍有效。</p>
+<p>固定 20 dB、相关系数 0.95。种子 9100 至 9115 与第一节分开。硬件先接收 16 位 Q4.12 码字，再按向量峰值右移及舍入。</p>
+<p id="hold"></p></section></main>
 <script>
-const [stats,area,cases]=/*DATA*/
+const [stats,area,cases,rx,hold]=/*DATA*/
 const el=id=>document.getElementById(id), pct=x=>(100*x).toFixed(4)+'%',bits=x=>(+x).toString(2).padStart(4,'0')
 const row=a=>'<tr><td>'+a.join('</td><td>')+'</td></tr>'
 const labels={ML:'浮点 ML',tight8:'8 位 ±1',block6:'6 位共享',block8:'8 位共享',Q6:'6 位 ±4',Q8:'8 位 ±4',Q10:'10 位 ±4',Q12:'12 位 ±4'}
@@ -43,5 +47,9 @@ function draw(){
  el('hw').innerHTML=h.map(a=>row([a.lanes,a.latency,a.interval,a.lut,a.ff,a.dsp])).join('')
  el('ratio').textContent='假设时钟相同且下游持续就绪，四路的接受速率为单路的 3.4 倍，LUT 数为 '+(h[1].lut/h[0].lut).toFixed(2)+' 倍。'
 }
+el('rx').innerHTML=[area.find(a=>a.width==='8'&&a.lanes==='4'),...rx].map((a,i)=>
+ row([['原始核心','重叠收发','含缩放前端'][i],i?'4 拍':'5 拍',a.lut,a.ff,a.dsp])).join('')
+const total=k=>hold.reduce((s,r)=>s+Number(r[k]),0)
+el('hold').textContent='浮点 ML、软件共享缩放和硬件前端的 BER 依次为 '+['float_errors','block_errors','q412_errors'].map(k=>pct(total(k)/total('bits'))).join('、')+'。两种缩放有 '+total('changed')+' 组判决不同。'
 document.onchange=draw;draw()
 </script></html>

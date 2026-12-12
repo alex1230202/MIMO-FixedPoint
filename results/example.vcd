@@ -16,6 +16,7 @@ $timescale 1ps $end
   $scope module dut $end
    $var wire 32 >! W [31:0] $end
    $var wire 32 ?! LANES [31:0] $end
+   $var wire 1 @! OVERLAP $end
    $var wire 1 =! clk $end
    $var wire 1 + rst $end
    $var wire 1 , in_valid $end
@@ -25,8 +26,8 @@ $timescale 1ps $end
    $var wire 1 - out_ready $end
    $var wire 4 / decision [3:0] $end
    $var wire 22 0 distance [21:0] $end
-   $var wire 32 @! M [31:0] $end
-   $var wire 4 A! LAST [3:0] $end
+   $var wire 32 A! M [31:0] $end
+   $var wire 4 B! LAST [3:0] $end
    $var wire 1 1 busy $end
    $var wire 96 2 held [95:0] $end
    $var wire 4 5 base [3:0] $end
@@ -42,14 +43,14 @@ $timescale 1ps $end
    $var wire 4 ? id[3] [3:0] $end
    $var wire 22 @ min_cost [21:0] $end
    $var wire 4 A min_id [3:0] $end
-   $var wire 32 B! n [31:0] $end
+   $var wire 32 C! n [31:0] $end
    $scope module lanes[0] $end
     $scope module u_lane $end
      $var wire 32 >! W [31:0] $end
      $var wire 96 2 vec [95:0] $end
      $var wire 4 5 idx [3:0] $end
      $var wire 22 B metric [21:0] $end
-     $var wire 32 C! R [31:0] $end
+     $var wire 32 D! R [31:0] $end
      $var wire 11 C v[0] [10:0] $end
      $var wire 11 D v[1] [10:0] $end
      $var wire 11 E v[2] [10:0] $end
@@ -84,7 +85,7 @@ $timescale 1ps $end
      $var wire 96 2 vec [95:0] $end
      $var wire 4 W idx [3:0] $end
      $var wire 22 X metric [21:0] $end
-     $var wire 32 C! R [31:0] $end
+     $var wire 32 D! R [31:0] $end
      $var wire 11 Y v[0] [10:0] $end
      $var wire 11 Z v[1] [10:0] $end
      $var wire 11 [ v[2] [10:0] $end
@@ -119,7 +120,7 @@ $timescale 1ps $end
      $var wire 96 2 vec [95:0] $end
      $var wire 4 m idx [3:0] $end
      $var wire 22 n metric [21:0] $end
-     $var wire 32 C! R [31:0] $end
+     $var wire 32 D! R [31:0] $end
      $var wire 11 o v[0] [10:0] $end
      $var wire 11 p v[1] [10:0] $end
      $var wire 11 q v[2] [10:0] $end
@@ -154,7 +155,7 @@ $timescale 1ps $end
      $var wire 96 2 vec [95:0] $end
      $var wire 4 %! idx [3:0] $end
      $var wire 22 &! metric [21:0] $end
-     $var wire 32 C! R [31:0] $end
+     $var wire 32 D! R [31:0] $end
      $var wire 11 '! v[0] [10:0] $end
      $var wire 11 (! v[1] [10:0] $end
      $var wire 11 )! v[2] [10:0] $end
@@ -309,10 +310,11 @@ b0 :!
 0=!
 b1000 >!
 b100 ?!
-b10110 @!
-b1100 A!
-b100 B!
-b1011 C!
+0@!
+b10110 A!
+b1100 B!
+b100 C!
+b1011 D!
 #5
 1;!
 1=!

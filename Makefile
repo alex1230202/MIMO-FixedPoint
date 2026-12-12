@@ -12,5 +12,8 @@ replay: sim
 	$(PYTHON) replay.py
 synth:
 	$(PYTHON) synth.py
-report: test verify replay synth
+report: test verify replay synth stream
 	$(PYTHON) report.py
+.PHONY: stream
+stream:
+	$(PYTHON) stream.py
