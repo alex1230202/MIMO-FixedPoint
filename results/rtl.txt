@@ -1,0 +1,8 @@
+PASS W=6 LANES=1 vectors=12289 latency=16
+PASS W=6 LANES=4 vectors=12289 latency=4
+PASS W=8 LANES=1 vectors=12289 latency=16
+PASS W=8 LANES=4 vectors=12289 latency=4
+PASS W=10 LANES=1 vectors=12289 latency=16
+PASS W=10 LANES=4 vectors=12289 latency=4
+PASS W=12 LANES=1 vectors=12289 latency=16
+PASS W=12 LANES=4 vectors=12289 latency=4

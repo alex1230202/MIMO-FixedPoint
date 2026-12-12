@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIMO FixedPoint · 判决实验室</title>
+<style>
+*{box-sizing:border-box}body{background:#edf3f7;color:#193551;font:15px/1.6 system-ui;margin:0}main{max-width:1000px;margin:auto;padding:24px 3vw}
+header{background:#122d47;color:#fff;padding:28px;border-radius:16px}
+small{color:#087464;font-weight:700;letter-spacing:1.5px}header small{color:#68ded2}h1,h2{line-height:1.34;margin:8px 0 16px}h1{font-size:clamp(24px,4vw,36px)}h2{font-size:21px}
+section{background:white;border:1px solid #dce6ef;border-radius:16px;padding:clamp(12px,3vw,24px);margin-top:18px}
+p{color:#526980}header p{color:#dceaf3;margin:0}label{display:inline-block;margin:0 8px 12px 0}select{background:#edf5fa;border-radius:6px;border:1px solid #c3d5e2;color:inherit;padding:6px;font:inherit}
+table{border-collapse:collapse;width:100%;font-size:clamp(11px,2.2vw,15px);font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 1px;border-bottom:1px solid #e2eaf1}th:first-child,td:first-child{text-align:left}
+#cells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#cells div{background:#edf3f7;border-radius:6px;text-align:center;padding:6px 2px;font-family:monospace}#cells .winner{background:#00786d;color:white}#cells .equal{background:#fbe2b9}
+#cells span{display:block;font-size:12px;opacity:.8}.call{background:#e9f5f4;color:#095b53;border-radius:8px;padding:12px}
+</style>
+<main><header><small>MIMO / FIXEDPOINT　·　2 × 2 QPSK</small><h1>8 位检测器为什么会输给 6 位？</h1><p>观察量程如何改变判决，然后比较单路和四路硬件的代价。</p></header>
+<section><small>01　接收性能</small><h2>同一批信道与噪声，改变定点格式</h2>
+<label>接收 SNR <select id="db"><option>0</option><option>5</option><option>10</option><option>15</option><option selected>20</option><option>25</option></select> dB</label>
+<label>发射相关系数 <select id="rho"><option>0.0</option><option selected>0.95</option></select></label>
+<table><thead><tr><th>检测器</th><th>错比特</th><th>BER</th><th>判决变化</th><th>限幅</th><th>并列</th></tr></thead><tbody id="rows"></tbody></table>
+<p>每组 262144 比特。后三列按双流向量计数，判决变化以浮点 ML 为参照。共享缩放由软件前端完成。默认场景的三种 8 位输入已由 Verilator 逐笔回放。</p></section>
+<section><small>02　误判复盘</small><h2>点击选择一个真实仿真反例</h2>
+<label>样本 <select id="which"></select></label>
+<p>独立于上方控件，固定 20 dB、相关系数 0.95、种子 4101。下方是 16 个候选的整数平方距离，编号用四位二进制表示。</p>
+<div id="cells"></div><p id="reason" class="call"></p>
+<details><summary>查看 12 个输入码字</summary><p id="words"></p></details></section>
+<section><small>03　硬件取舍</small><h2>按字长查看 XC7 综合结果</h2>
+<label>位宽 <select id="width"><option>6</option><option selected>8</option><option>10</option><option>12</option></select> bit</label>
+<table><thead><tr><th>并行路数</th><th>延迟</th><th>输入间隔</th><th>LUT</th><th>FF</th><th>DSP</th></tr></thead><tbody id="hw"></tbody></table>
+<p id="ratio" class="call"></p><p>延迟和输入间隔的单位为时钟周期。Yosys 逻辑综合未执行布局布线，不能由此确定最高频率或板上吞吐率。</p></section></main>
+<script>
+const [stats,area,cases]=/*DATA*/
+const el=id=>document.getElementById(id), pct=x=>(100*x).toFixed(4)+'%',bits=x=>(+x).toString(2).padStart(4,'0')
+const row=a=>'<tr><td>'+a.join('</td><td>')+'</td></tr>'
+const labels={ML:'浮点 ML',tight8:'8 位 ±1',block6:'6 位共享',block8:'8 位共享',Q6:'6 位 ±4',Q8:'8 位 ±4',Q10:'10 位 ±4',Q12:'12 位 ±4'}
+el('which').innerHTML=cases.map((c,i)=>'<option value="'+i+'">'+labels[c.method]+' · #'+c.index+'</option>').join('')
+el('which').value='0'
+function draw(){
+ el('rows').innerHTML=stats.filter(r=>r.db===el('db').value&&r.rho===el('rho').value).map(r=>
+ row([labels[r.method]||r.method,r.errors,pct(r.ber),pct(r.changed),...(['ZF','MMSE','ML'].includes(r.method)?['—','—']:[pct(r.clipped),pct(r.tied)])])).join('')
+ const c=cases[+el('which').value],d=c.distances.split(' ').map(Number)
+ el('cells').innerHTML=d.map((v,i)=>'<div class="'+(i===+c.fixed_ml?'winner':v===Math.min(...d)?'equal':'')+'"><span>'+bits(i)+'</span>'+v+'</div>').join('')
+ el('reason').textContent='发送值与浮点判决均为 '+bits(c.truth)+'，定点判决为 '+bits(c.fixed_ml)+'。'+(+c.tied?'多个候选并列最小，硬件选择最小编号。':'最小值唯一。')+(+c.clipped?'此向量发生输入限幅。':'此向量没有输入限幅。')
+ el('words').textContent='y₀, y₁, G₀₀, G₀₁, G₁₀, G₁₁ 各取实部、虚部。码字为 '+c.words
+ const h=area.filter(a=>a.width===el('width').value)
+ el('hw').innerHTML=h.map(a=>row([a.lanes,a.latency,a.interval,a.lut,a.ff,a.dsp])).join('')
+ el('ratio').textContent='假设时钟相同且下游持续就绪，四路的接受速率为单路的 3.4 倍，LUT 数为 '+(h[1].lut/h[0].lut).toFixed(2)+' 倍。'
+}
+document.onchange=draw;draw()
+</script></html>
